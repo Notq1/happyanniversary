@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-background: #ffffff;
+  --font-sans: 'Inter', sans-serif;
+  --font-script: 'Great Vibes', cursive;
+}
+
+@layer base {
+  body {
+    @apply font-sans antialiased bg-white overflow-x-hidden;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* Animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(2.5deg); }
+  50% { transform: translateY(-12px) rotate(1.5deg); }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes pulse-heart {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+.animate-pulse-heart {
+  animation: pulse-heart 2.5s ease-in-out infinite;
+}
+
+@keyframes glimmer {
+  0%, 100% { opacity: 0.4; transform: scale(0.85); box-shadow: 0 0 5px 1px rgba(255, 172, 199, 0.4); }
+  50% { opacity: 1; transform: scale(1.1); box-shadow: 0 0 12px 3px rgba(255, 172, 199, 0.9); }
+}
+
+.animate-glimmer {
+  animation: glimmer 3s ease-in-out infinite;
+}
+
+@keyframes drift {
+  0% { transform: translate(0, -10vh) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.8; }
+  90% { opacity: 0.8; }
+  100% { transform: translate(var(--drift-x, 20vw), 110vh) rotate(360deg); opacity: 0; }
+}
+
+.animate-drift {
+  animation: drift var(--duration, 10s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}

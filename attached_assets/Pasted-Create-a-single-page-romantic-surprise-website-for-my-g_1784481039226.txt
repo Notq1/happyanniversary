@@ -1,0 +1,38 @@
+Create a single-page romantic surprise website for my girlfriend to celebrate our 1st month anniversary. The website should be simple, elegant, dreamy, and resemble a luxury digital love letter. Use only HTML, CSS, and Vanilla JavaScript (no frameworks or backend), and make it fully responsive for desktop, tablet, and mobile.
+
+Use a soft pastel pink gradient background. Scatter realistic soft pink lilies (matching the provided reference flower) naturally throughout the entire background—not just in the corners. Vary their sizes and rotations, let some be partially off-screen, blur a few for depth, and keep their opacity around 20–40% so they remain decorative without distracting from the main content. Add subtle floating petals, tiny glowing particles, and gentle animations to create a calm, magical atmosphere.
+
+At the top center, display the text:
+
+I'm glad we met
+
+Use a romantic handwritten script font similar to the reference image (such as Great Vibes, Allura, or Parisienne). The text should be large, centered, dark rose pink, and fade in smoothly when the page loads.
+
+Directly beneath the title, place a Polaroid-style photo with a thick white border, soft drop shadow, a slight 2–3° rotation, and a gentle floating animation.
+
+Photo Requirements (Highest Priority)
+
+The uploaded photo is the centerpiece of the website.
+
+DO NOT crop the image.
+DO NOT zoom into it.
+DO NOT resize it disproportionately.
+DO NOT apply filters or AI enhancements.
+DO NOT change brightness, contrast, saturation, or colors.
+DO NOT blur, sharpen, or edit the image.
+DO NOT remove or add anything inside the photo.
+Preserve the image's original aspect ratio and quality.
+Display the entire original image inside the Polaroid frame.
+The Polaroid should adapt to the image—not the image to the Polaroid.
+
+The only styling allowed is the white Polaroid border, soft shadow, slight rotation, and floating animation. The image itself must remain 100% untouched.
+
+There should be no caption beneath the Polaroid and no extra text in the center of the page.
+
+Place only a small ♡ heart icon near the bottom of the page.
+
+Include a small 🎵 music button fixed in the bottom-right corner. Music should not autoplay. Clicking the button should play/pause the music, and the button should have a subtle pulse animation while music is playing.
+
+When the page loads, fade in from white, reveal the background flowers and particles, then fade in the title, followed by the Polaroid. Keep all animations slow, smooth, and elegant.
+
+The final website should feel like opening a beautiful handwritten love letter—minimal, romantic, warm, and timeless, with the focus always remaining on the "I'm glad we met" message and the untouched Polaroid photograph.

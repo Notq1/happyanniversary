@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'framer-motion';
 import { Music2 } from 'lucide-react';
 import photo from '@assets/ja_daltas_1784481050950.jpg';
-import lilyImg from '@assets/image_1784481930537.png';
+import lilyImg from '@assets/image_1784482567130.png';
 
 // Ambient romantic melody using Web Audio API — no external URL needed
 function createAmbientPlayer() {
@@ -85,73 +85,127 @@ function createAmbientPlayer() {
   };
 }
 
-// background-position values targeting individual flower heads in the reference photo
-// Format: "X% Y%" — each pair centres on a distinct lily face
-const FLOWER_POS = [
-  '72% 60%', // large front-right lily
-  '28% 18%', // upper-left lily
-  '12% 52%', // far-left lily
-  '50% 10%', // top-centre bud
-  '80% 12%', // upper-right lily
-  '52% 48%', // centre lily
-  '38% 68%', // lower-centre
+// Static scatter data — stable across renders, no random calls at runtime
+// Each entry: [left%, top%, sizePx, rotateDeg, opacity, blurPx, flipX, flipY]
+const LILY_DATA: [number,number,number,number,number,number,boolean,boolean][] = [
+  [  8, 12,  95,  15, 0.28, 0,   false, false],
+  [ 22, 78, 150, 220, 0.33, 0,   true,  false],
+  [ 88,  8, 105,  75, 0.25, 0,   false, true ],
+  [ 75, 55, 175, 310, 0.30, 2.5, true,  false],
+  [ 45,  4,  65, 140, 0.24, 0,   false, false],
+  [  4, 60, 180,  42, 0.35, 0,   true,  true ],
+  [ 60, 86, 110, 275, 0.28, 1.0, false, false],
+  [ 92, 35, 155, 190, 0.30, 0,   false, true ],
+  [ 35, 42,  82, 328, 0.24, 0,   true,  false],
+  [ 18, 30, 170,  88, 0.32, 2.0, false, false],
+  [ 70, 20,  55, 200, 0.25, 0,   true,  false],
+  [ 50, 68, 125,  55, 0.29, 0,   false, true ],
+  [ -4, 45, 185, 165, 0.22, 0,   true,  false],
+  [103, 70,  85, 340, 0.27, 0,   false, false],
+  [ 28, 96, 160, 110, 0.34, 1.5, true,  true ],
+  [ 82, 90, 105, 260, 0.26, 0,   false, false],
+  [ 10, 88,  65,  30, 0.30, 2.2, true,  false],
+  [ 65, 48, 160, 295, 0.23, 0,   false, true ],
+  [ 40, 24,  88, 150, 0.29, 0,   true,  false],
+  [ 95, 14, 115,  70, 0.27, 0,   false, true ],
 ];
 
-const Lilies = () => {
-  const lilies = useMemo(() => {
-    const pos     = [
-      { l:  8, t: 12 }, { l: 22, t: 78 }, { l: 88, t:  8 }, { l: 75, t: 55 },
-      { l: 45, t:  5 }, { l:  5, t: 60 }, { l: 60, t: 85 }, { l: 92, t: 35 },
-      { l: 35, t: 42 }, { l: 18, t: 30 }, { l: 70, t: 20 }, { l: 50, t: 68 },
-      { l: -4, t: 45 }, { l:102, t: 70 }, { l: 28, t: 95 }, { l: 82, t: 90 },
-      { l: 10, t: 88 }, { l: 65, t: 48 }, { l: 40, t: 25 }, { l: 95, t: 15 },
-    ];
-    const sizes   = [70, 130, 90, 160, 58, 175, 95, 140, 75, 165, 52, 115, 180, 80, 145, 100, 62, 150, 85, 105];
-    const rotates = [15, 220, 75, 310, 140, 42, 275, 190, 328, 88, 200, 55, 165, 340, 110, 260, 30, 295, 150, 70];
-    const opacs   = [0.32, 0.40, 0.27, 0.45, 0.30, 0.38, 0.42, 0.26, 0.36, 0.33,
-                     0.28, 0.44, 0.31, 0.37, 0.24, 0.41, 0.34, 0.25, 0.43, 0.29];
-    const blurs   = [0, 1.5, 0, 2.5, 0, 0, 1.0, 0, 2.0, 0, 0, 0, 1.5, 0, 0.8, 0, 2.2, 0, 0, 1.0];
+/**
+ * Load the lily PNG into a canvas, chroma-key out the mint-green background,
+ * then return a data-URL of the transparent-background lily.
+ * We sample the top-left corner as the "key colour" and erase pixels within
+ * a Euclidean distance threshold in RGB space — this is robust to soft edges.
+ */
+function useBgRemovedLily(): string {
+  const [dataUrl, setDataUrl] = useState('');
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width  = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      const id = ctx.getImageData(0, 0, img.width, img.height);
+      const d  = id.data;
 
-    return pos.map((p, i) => ({
-      id: i, size: sizes[i], left: p.l, top: p.t,
-      rotate: rotates[i], opacity: opacs[i], blur: blurs[i],
-      bgPos: FLOWER_POS[i % FLOWER_POS.length],
-    }));
+      // Sample the background colour from a 5×5 patch in the top-left corner
+      let sumR = 0, sumG = 0, sumB = 0, n = 0;
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const o = (r * img.width + c) * 4;
+          sumR += d[o]; sumG += d[o+1]; sumB += d[o+2]; n++;
+        }
+      }
+      const keyR = sumR / n, keyG = sumG / n, keyB = sumB / n;
+
+      // Erase pixels whose RGB distance to the key colour is within the threshold.
+      // Use a soft falloff (feathering) to preserve petal-edge anti-aliasing.
+      const hardThresh = 28;   // fully transparent within this distance
+      const softThresh = 52;   // blend toward transparent out to this distance
+      for (let i = 0; i < d.length; i += 4) {
+        const dr = d[i]   - keyR;
+        const dg = d[i+1] - keyG;
+        const db = d[i+2] - keyB;
+        const dist = Math.sqrt(dr*dr + dg*dg + db*db);
+        if (dist < hardThresh) {
+          d[i+3] = 0;
+        } else if (dist < softThresh) {
+          // Feather the edge
+          const t = (dist - hardThresh) / (softThresh - hardThresh);
+          d[i+3] = Math.round(d[i+3] * t);
+        }
+      }
+      ctx.putImageData(id, 0, 0);
+      setDataUrl(canvas.toDataURL('image/png'));
+    };
+    img.crossOrigin = 'anonymous';
+    img.src = lilyImg;
   }, []);
+  return dataUrl;
+}
+
+const Lilies = () => {
+  const lilyDataUrl = useBgRemovedLily();
+
+  // Don't render until the background has been removed
+  if (!lilyDataUrl) return null;
 
   return (
     <>
-      {lilies.map((lily) => (
-        <div
-          key={`lily-${lily.id}`}
-          className="absolute pointer-events-none"
-          style={{
-            width:     lily.size,
-            height:    lily.size,
-            left:      `${lily.left}%`,
-            top:       `${lily.top}%`,
-            transform: `translate(-50%, -50%) rotate(${lily.rotate}deg)`,
-            opacity:   lily.opacity,
-            // Use background-image so we can zoom tightly into one flower head
-            backgroundImage:    `url(${lilyImg})`,
-            backgroundSize:     '350%',   // zoom in 3.5× to isolate one flower
-            backgroundPosition: lily.bgPos,
-            backgroundRepeat:   'no-repeat',
-            // 6-petal lily silhouette: tip at top then clockwise shoulder pairs
-            clipPath: `polygon(
-              41% 7%, 50% 0%, 59% 7%,
-              85% 14%, 93% 25%, 95% 40%,
-              95% 60%, 93% 75%, 85% 86%,
-              59% 93%, 50% 100%, 41% 93%,
-              15% 86%, 7% 75%, 5% 60%,
-              5% 40%, 7% 25%, 15% 14%
-            )`,
-            // sepia+hue-rotate converts the whole image (petals + dark bg) to
-            // soft rosy-pink so it harmonises with the page at any opacity level
-            filter: `sepia(0.9) saturate(4) hue-rotate(322deg) brightness(1.2)${lily.blur ? ` blur(${lily.blur}px)` : ''}`,
-          }}
-        />
-      ))}
+      {LILY_DATA.map(([left, top, size, rotate, opacity, blur, flipX, flipY], i) => {
+        const imgFlip = [flipX && 'scaleX(-1)', flipY && 'scaleY(-1)'].filter(Boolean).join(' ') || 'none';
+        return (
+          <div
+            key={`lily-${i}`}
+            className="absolute pointer-events-none"
+            style={{
+              width:     size,
+              height:    size,
+              left:      `${left}%`,
+              top:       `${top}%`,
+              transform: `translate(-50%, -50%) rotate(${rotate}deg)`,
+              opacity,
+            }}
+          >
+            <img
+              src={lilyDataUrl}
+              alt=""
+              aria-hidden="true"
+              style={{
+                width:     '100%',
+                height:    '100%',
+                objectFit: 'contain',
+                display:   'block',
+                transform: imgFlip,
+                // Tint the cream-white petals into a soft blush-rose so they
+                // read gently against the pink page background
+                filter: `sepia(0.55) hue-rotate(320deg) saturate(2.8) brightness(0.82)${blur ? ` blur(${blur}px)` : ''}`,
+              }}
+            />
+          </div>
+        );
+      })}
     </>
   );
 };

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'framer-motion';
 import { Music2 } from 'lucide-react';
 import photo from '@assets/ja_daltas_1784481050950.jpg';
+import lilyImg from '@assets/image_1784481930537.png';
 
 // Ambient romantic melody using Web Audio API — no external URL needed
 function createAmbientPlayer() {
@@ -84,37 +85,70 @@ function createAmbientPlayer() {
   };
 }
 
-const Lily = ({ className, style }: { className?: string; style?: React.CSSProperties }) => (
-  <svg viewBox="0 0 100 100" className={className} style={style} fill="currentColor">
-    <path d="M50,15 C60,35 85,40 85,40 C85,40 65,60 50,85 C35,60 15,40 15,40 C15,40 40,35 50,15 Z" />
-  </svg>
-);
+// background-position values targeting individual flower heads in the reference photo
+// Format: "X% Y%" — each pair centres on a distinct lily face
+const FLOWER_POS = [
+  '72% 60%', // large front-right lily
+  '28% 18%', // upper-left lily
+  '12% 52%', // far-left lily
+  '50% 10%', // top-centre bud
+  '80% 12%', // upper-right lily
+  '52% 48%', // centre lily
+  '38% 68%', // lower-centre
+];
 
 const Lilies = () => {
   const lilies = useMemo(() => {
-    return Array.from({ length: 18 }).map((_, i) => ({
-      id: i,
-      size: 40 + Math.random() * 80,
-      left: Math.random() * 100,
-      top: Math.random() * 100,
-      rotate: Math.random() * 360,
-      blur: Math.random() > 0.7 ? 1 + Math.random() * 2 : 0,
+    const pos     = [
+      { l:  8, t: 12 }, { l: 22, t: 78 }, { l: 88, t:  8 }, { l: 75, t: 55 },
+      { l: 45, t:  5 }, { l:  5, t: 60 }, { l: 60, t: 85 }, { l: 92, t: 35 },
+      { l: 35, t: 42 }, { l: 18, t: 30 }, { l: 70, t: 20 }, { l: 50, t: 68 },
+      { l: -4, t: 45 }, { l:102, t: 70 }, { l: 28, t: 95 }, { l: 82, t: 90 },
+      { l: 10, t: 88 }, { l: 65, t: 48 }, { l: 40, t: 25 }, { l: 95, t: 15 },
+    ];
+    const sizes   = [70, 130, 90, 160, 58, 175, 95, 140, 75, 165, 52, 115, 180, 80, 145, 100, 62, 150, 85, 105];
+    const rotates = [15, 220, 75, 310, 140, 42, 275, 190, 328, 88, 200, 55, 165, 340, 110, 260, 30, 295, 150, 70];
+    const opacs   = [0.32, 0.40, 0.27, 0.45, 0.30, 0.38, 0.42, 0.26, 0.36, 0.33,
+                     0.28, 0.44, 0.31, 0.37, 0.24, 0.41, 0.34, 0.25, 0.43, 0.29];
+    const blurs   = [0, 1.5, 0, 2.5, 0, 0, 1.0, 0, 2.0, 0, 0, 0, 1.5, 0, 0.8, 0, 2.2, 0, 0, 1.0];
+
+    return pos.map((p, i) => ({
+      id: i, size: sizes[i], left: p.l, top: p.t,
+      rotate: rotates[i], opacity: opacs[i], blur: blurs[i],
+      bgPos: FLOWER_POS[i % FLOWER_POS.length],
     }));
   }, []);
 
   return (
     <>
       {lilies.map((lily) => (
-        <Lily
+        <div
           key={`lily-${lily.id}`}
-          className="absolute text-white/25"
+          className="absolute pointer-events-none"
           style={{
-            width: lily.size,
-            height: lily.size,
-            left: `${lily.left}vw`,
-            top: `${lily.top}vh`,
+            width:     lily.size,
+            height:    lily.size,
+            left:      `${lily.left}%`,
+            top:       `${lily.top}%`,
             transform: `translate(-50%, -50%) rotate(${lily.rotate}deg)`,
-            filter: lily.blur ? `blur(${lily.blur}px)` : 'none',
+            opacity:   lily.opacity,
+            // Use background-image so we can zoom tightly into one flower head
+            backgroundImage:    `url(${lilyImg})`,
+            backgroundSize:     '350%',   // zoom in 3.5× to isolate one flower
+            backgroundPosition: lily.bgPos,
+            backgroundRepeat:   'no-repeat',
+            // 6-petal lily silhouette: tip at top then clockwise shoulder pairs
+            clipPath: `polygon(
+              41% 7%, 50% 0%, 59% 7%,
+              85% 14%, 93% 25%, 95% 40%,
+              95% 60%, 93% 75%, 85% 86%,
+              59% 93%, 50% 100%, 41% 93%,
+              15% 86%, 7% 75%, 5% 60%,
+              5% 40%, 7% 25%, 15% 14%
+            )`,
+            // sepia+hue-rotate converts the whole image (petals + dark bg) to
+            // soft rosy-pink so it harmonises with the page at any opacity level
+            filter: `sepia(0.9) saturate(4) hue-rotate(322deg) brightness(1.2)${lily.blur ? ` blur(${lily.blur}px)` : ''}`,
           }}
         />
       ))}
